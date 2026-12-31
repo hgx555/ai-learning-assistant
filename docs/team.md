@@ -2,7 +2,9 @@
 
 > 本文件是团队分工与模块边界的唯一来源。人员、主责或协作方式变化时，请通过 PR 修改本文件，并在群内同步。
 >
-> **提交本 PR 前，请把下表中的“待填写”替换为实际成员姓名和 GitHub 用户名。**
+> **启动工作完成后，再把下表中的“待填写”替换为实际成员姓名和 GitHub 用户名。**
+>
+> **当前状态：启动阶段由仓库 owner [@hgx555](https://github.com/hgx555) 先行完成 API 契约、Android/后端骨架和 CI；以下分工表暂不启用，待启动工作完成后再填写和分发。**
 
 ## 1. 成员与账号
 
@@ -10,10 +12,10 @@
 |---|---|---|---|---|
 | A | 待填写 | @待填写 | M1 客户端·采集与任务 | M2 客户端 UI |
 | B | 待填写 | @待填写 | M2 客户端·笔记、复习、报告 | M1 采集与上传 |
-| C | 待填写 | @hgx555 | M3 后端与数据服务；M6 集成负责人 | M5 服务壳 / 状态机 |
+| C | 待填写 | @待填写 | M3 后端与数据服务；M6 集成负责人 | M5 服务壳 / 状态机 |
 | D | 待填写 | @待填写 | M4 AI 内容 + M5 AI 教练 | M3 后端接口 |
 
-> 默认建议由仓库 owner [@hgx555](https://github.com/hgx555) 暂任集成负责人（C）；如果实际分配不同，直接修改本表即可，不影响其他文件。A/B/D 的 GitHub 用户名需要在首次 PR 前补全。
+> 表中的 A/B/C/D 是后续分工代号，不代表已经确定的成员。启动工作完成后，由团队确认谁担任集成负责人，再把本表填写完整。
 
 ## 2. 模块边界
 
@@ -21,7 +23,7 @@
 
 | 模块 | 计划目录 | 主要交付 |
 |---|---|---|
-| M1 客户端·采集与任务 | `android/app/src/main/java/com/team/aistudy/app/`、`feature/capture/`、`core/audio/` | App 骨架、导航/主题、权限、录音/拍照、本地缓存、上传 |
+| M1 客户端·采集与任务 | `android/app/src/main/java/com/hgx555/xunyuan/app/`、`feature/capture/`、`core/audio/` | App 骨架、导航/主题、权限、录音/拍照、本地缓存、上传 |
 | M2 客户端·笔记与复习 | `feature/notes/`、`feature/review/`、`feature/report/` | 笔记详情与来源跳转、人工纠错、答题/反馈界面、学习报告、导出 |
 | M3 后端与数据服务 | `backend/app/`、`backend/tests/`、`docs/api/`、`.github/workflows/` | REST API、数据库、任务状态、mock 数据、接口契约、CI |
 | M4 AI 内容理解 | `backend/app/services/ai/content/` | ASR/OCR 适配、长音频分段、结构化笔记、来源对齐、低置信度 |
@@ -70,8 +72,8 @@
 
 ## 6. 当前待办
 
-- [ ] 填写 A/B/D 的真实姓名和 GitHub 用户名；
-- [ ] 确认 C 是否由 [@hgx555](https://github.com/hgx555) 担任集成负责人；
+- [ ] 启动工作完成后，填写 A/B/C/D 的真实姓名、GitHub 用户名和主责；
+- [ ] 启动工作完成后，确认集成负责人和备份关系；
 - [ ] 在 GitHub Project 中建立四列看板，并添加基础标签；
 - [ ] 第一次 PR 由至少 1 位队友 review 后 Squash merge。
 

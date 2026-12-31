@@ -1,27 +1,31 @@
-# AI Learning Assistant
+# 寻源 · AI 智能学习助手
 
-> 赛题 1「AI 赋能学习生产力」· 面向移动终端的课堂记录与主动复习应用
+> 项目全称：**寻源：AI智能学习助手**  
+> 赛题方向：赛题 1「AI 赋能学习生产力」
 
 把课堂/讲座录音变成**可追溯、可纠错、可复习**的结构化笔记。
 
 ## 当前阶段
 
-仓库初始化阶段：团队分工、开发规范和功能规划。Android 客户端、FastAPI 后端和 AI 模块的代码骨架将在后续 PR 中合入。
+启动阶段：由仓库 owner 先完成 API 契约、Android 骨架、后端骨架和 CI；团队分工待启动工作完成后，再按 [docs/team.md](docs/team.md) 分发任务。
 
 - 仓库地址：[github.com/hgx555/ai-learning-assistant](https://github.com/hgx555/ai-learning-assistant)
 - 仓库 owner：[@hgx555](https://github.com/hgx555)
 - 当前可见性：Public
 - 默认分支：`main`（已开启分支保护）
+- Android 应用名：**寻源**
+- Android `applicationId`：`com.hgx555.xunyuan`
 
 ## 目标场景
 
-大学生在课堂、讲座和小组学习中使用手机录音、拍课件；课后获得可跳回原始录音/图片的结构化笔记，并通过主动回忆、追问和掌握度报告完成复习。
+大学生在课堂、讲座和小组学习中使用手机录音、拍课件；登录后获得可跳回原始录音/图片的结构化笔记，并通过主动回忆、追问和掌握度报告完成复习。
 
 ## 核心闭环
 
 ```text
-录音/拍照
-  → 上传与任务状态
+登录 / 注册
+  → 创建课程或讲座
+  → 录音/拍照并上传
   → 转写/OCR + 结构化笔记
   → 来源时间戳/图片关联
   → 人工纠错
@@ -29,87 +33,125 @@
   → 掌握度与复习报告
 ```
 
-## 技术栈（已冻结）
+## 已建立的项目骨架
+
+| 部分 | 当前状态 |
+|---|---|
+| GitHub 仓库与 `main` 保护 | 已建立 |
+| 团队规范文档 | 已建立；分工表暂缓填写 |
+| Android 项目 | 已建立，Debug APK 已本地构建验证 |
+| FastAPI 后端 | 已建立最小骨架与 `/api/v1/health` |
+| GitHub Actions CI | 已加入工作流，等待首次推送运行 |
+| API 契约 | 尚未冻结，见 [contract-options.md](docs/api/contract-options.md) |
+
+## 技术栈（已按本机环境核对）
 
 | 层 | 统一选型 |
 |---|---|
-| Android | Kotlin 2.4.21 + Jetpack Compose + Material 3 |
-| Android 构建 | Android Studio Quail 4 · 2026.1.4 Patch 1；AGP 9.4.1；Gradle 9.6.0；JDK 21 |
-| Android SDK | compileSdk 37 / targetSdk 37 / minSdk 26 |
-| 客户端架构 | 单个 `:app` 模块 + feature 包；ViewModel + StateFlow + Repository |
-| 后端 | Python 3.12.x + FastAPI + Uvicorn + Pydantic 2 + SQLAlchemy 2 |
-| 数据 | SQLite + 本地文件存储；客户端 Room + DataStore |
-| AI | 后端 Provider 适配层；`AI_PROVIDER=mock` / `real`；API Key 只在后端 |
-| CI / 发布 | GitHub Actions；APK 挂 GitHub Release |
+| Android IDE | Android Studio Otter 3 Feature Drop 2025.2.3 |
+| Android 语言 | Kotlin 2.2.10（AGP 9 内置 Kotlin） |
+| UI | Jetpack Compose + Material 3；Compose BOM 2025.12.01 |
+| Android 构建 | AGP 9.0.0；Gradle 9.1.0（Wrapper 固定）；JDK 21 |
+| Android SDK | compileSdk 36 / targetSdk 36 / minSdk 26 |
+| 客户端架构 | 单个 `:app` 模块 + package 分层；后续使用 ViewModel + StateFlow + Repository |
+| 后端 | Python 3.12 + FastAPI + Uvicorn + Pydantic Settings |
+| 数据（后续） | SQLite + SQLAlchemy；客户端 Room + DataStore |
+| AI（后续） | 后端 Provider 适配层；`AI_PROVIDER=mock` / `real`；Key 只在后端 |
+| CI / 发布 | GitHub Actions；APK 通过 GitHub Release 分发 |
 
-版本号、环境准备和约束见 [docs/development.md](docs/development.md)。
+> 之前规划中的 Android Studio Quail 4 / API 37 组合没有采用，因为本机已安装的是 Android Studio 2025.2.3 和 API 36，且 AGP 9.0.0、Gradle 9.1.0、Kotlin 2.2.10 均已缓存。当前组合可稳定构建，先以它为准。
 
-## 仓库结构（目标）
+## 仓库结构
 
 ```text
 ai-learning-assistant/
-├─ android/                 # Android Studio 打开此目录；代码骨架后续 PR 合入
+├─ android/                         # 用 Android Studio 打开此目录
 │  ├─ app/
+│  │  └─ src/main/java/com/hgx555/xunyuan/
+│  │     ├─ MainActivity.kt
+│  │     └─ ui/
 │  ├─ gradle/libs.versions.toml
-│  └─ gradlew, gradlew.bat, gradle/wrapper/
-├─ backend/                 # FastAPI；代码骨架后续 PR 合入
+│  ├─ gradle/wrapper/
+│  └─ gradlew, gradlew.bat
+├─ backend/
 │  ├─ app/
+│  │  ├─ main.py
+│  │  ├─ api/v1/
+│  │  ├─ core/
+│  │  ├─ schemas/
+│  │  └─ services/ai/
 │  ├─ tests/
 │  ├─ requirements.txt
+│  ├─ requirements-dev.txt
 │  └─ .env.example
 ├─ docs/
-│  ├─ team.md               # 4 人分工与模块边界
-│  ├─ development.md        # 开发环境、分支、PR、CI、契约
-│  ├─ features.md           # 功能清单、创新点、3 周排期
-│  ├─ api/                  # OpenAPI（后续 PR）
-│  └─ contracts/samples/    # JSON 样例（后续 PR）
-├─ .github/
-│  └─ workflows/ci.yml      # 后续 PR
+│  ├─ team.md
+│  ├─ development.md
+│  ├─ features.md
+│  └─ api/contract-options.md       # 3 套 API 草案，供选择
+├─ .github/workflows/ci.yml
+├─ .github/pull_request_template.md
 ├─ .gitignore
 ├─ .editorconfig
 ├─ .gitattributes
 └─ README.md
 ```
 
-当前先合入文档与仓库配置；代码目录会在后续 PR 中创建，先完成文档与接口契约，再合入 Android 和后端骨架。
-
 ## 文档入口
 
 | 文档 | 用途 |
 |---|---|
-| [docs/team.md](docs/team.md) | 成员、主责/备份、模块边界、沟通与决策 |
-| [docs/development.md](docs/development.md) | 环境版本、首次配置、分支保护、PR/CI 流程、接口契约 |
-| [docs/features.md](docs/features.md) | P0/P1 功能、创新点、推荐组合和 3 周排期 |
+| [docs/team.md](docs/team.md) | 后续团队分工与模块边界（当前暂缓） |
+| [docs/development.md](docs/development.md) | 环境、版本、分支保护、PR/CI、契约约定 |
+| [docs/features.md](docs/features.md) | P0/P1 功能、创新点、3 周排期 |
+| [docs/api/contract-options.md](docs/api/contract-options.md) | 3 套 API 契约方案与推荐选项 |
 
-## 协作方式（摘要）
+## 登录约定
 
-- `main` 已开启保护：只通过 PR 合并，至少 1 人 review，禁止直接 push 和 force push。
-- 使用短生命周期分支；合并用 Squash merge，合并后删除分支。
-- 每个模块一人主责、一人备份；C 为集成/合并负责人。
-- 接口契约以 `docs/api/openapi.json` 与 `docs/contracts/samples/` 为准；先定 JSON，再写代码。
-- 先做 `AI_PROVIDER=mock`，再替换为真实模型服务；API Key 不进入仓库。
-- 每周五打 tag 并发布 APK 到 GitHub Release。
+产品需要登录。当前推荐 MVP 方案：
+
+- 邮箱 + 密码注册/登录；
+- JWT Bearer Token；
+- 注册后自动登录；
+- v1 不做邮箱验证、第三方登录和短信登录；
+- 具体的登录接口与字段在 API 契约中确认后落地。
+
+## 本地启动
+
+### Android
+
+用 Android Studio 2025.2.3 打开 `android/` 目录，等待 Gradle Sync，然后运行 `app` 配置。
+
+命令行构建：
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+### 后端
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt -r requirements-dev.txt
+copy .env.example .env
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+访问 `http://127.0.0.1:8000/docs`，健康检查为 `GET /api/v1/health`。
 
 ## 当前进度
 
 - [x] 创建仓库并开启 `main` 分支保护
-- [x] 仓库公开，补充团队分工、开发规范、功能规划
-- [ ] API 契约与样例 JSON
-- [ ] Android 客户端骨架
-- [ ] FastAPI 后端骨架与 mock 数据
-- [ ] GitHub Actions CI
+- [x] 团队规范、开发规范和功能规划
+- [x] Android 项目骨架，指定版本锁定，本地 Debug 构建通过
+- [x] FastAPI 后端骨架、`/api/v1/health` 和基础测试
+- [x] GitHub Actions 工作流
+- [ ] API 契约选型并冻结 `openapi.json` 与样例 JSON
+- [ ] 登录 / 注册接口和客户端登录流程
 - [ ] M1–M5 业务功能
 - [ ] 5–10 人用户试用与最终 Beta APK
-
-## 规划中的演示路径
-
-```text
-录一段 5 分钟模拟讲座
-  → 生成结构化笔记
-  → 点击笔记跳回原声
-  → 修改一处识别错误
-  → 做 3 道回忆题，AI 追问并反馈
-  → 查看掌握度报告
-```
 
 > 当前仓库是 Public。提交前请确认没有 `.env`、API Key、keystore、APK、录音、数据库等敏感或大体积文件。

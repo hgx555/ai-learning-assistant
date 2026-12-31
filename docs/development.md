@@ -1,8 +1,9 @@
 # 开发环境与 GitHub 协作规范
 
 > 适用范围：Android 客户端 + FastAPI 后端 + AI 服务  
-> 版本基线核对日期：2026-12-29  
-> 当前仓库：Public；`main` 已开启分支保护
+> 版本基线核对日期：2026-12-31  
+> 当前仓库：Public；`main` 已开启分支保护  
+> 当前阶段：启动阶段由仓库 owner 先行；A/B/C/D 为后续分工代号
 
 ## 0. 核心原则
 
@@ -11,6 +12,7 @@
 - 小步提交、短分支、频繁 PR；不要各自开长期分支到最后再合并；
 - 每个模块一人主责、一人备份；
 - 每周产出可安装 APK；第 3 周冻结功能；
+- 产品需要登录；MVP 推荐邮箱 + 密码 + JWT，具体以 API 契约选型为准；
 - API Key、用户录音和隐私数据不进仓库、不进 APK。
 
 ## 1. 统一技术栈与版本基线
@@ -19,35 +21,35 @@
 
 | 类别 | 统一选择 | 版本 / 参数 | 说明 |
 |---|---|---|---|
-| Android IDE | Android Studio Quail 4 | 2026.1.4 Patch 1 | 4 人同一版本；不单独升级 |
-| Android 语言 | Kotlin | 2.4.21 | 业务代码统一 Kotlin，不混写 Java；Kotlin 与 Compose 编译器插件同版本 |
-| UI | Jetpack Compose + Material 3 | Compose BOM 2026.09.00 | 单 Activity；不新建 XML 布局 |
-| 构建 | AGP + Gradle | AGP 9.4.1；Gradle 9.6.0 | 以 Gradle Wrapper 固定，不使用本机 gradle |
-| JDK | JDK 21 | Android Studio Embedded JDK 21 | Java/Kotlin target 17；全员 Gradle JDK 设为 21 |
-| Android SDK | compileSdk 37 / targetSdk 37 / minSdk 26 | API 37 | 真机 Android 8.0+；不要自行改成 37.1 或更高 |
-| 客户端架构 | 单个 `:app` 模块 + feature 包 | Compose + ViewModel + StateFlow + Repository | 不拆 Gradle 多模块；不引入 Hilt/Dagger，使用手动 `AppContainer` |
+| Android IDE | Android Studio Otter 3 Feature Drop | 2025.2.3（AI-252.28238.7.2523.14688667） | 本机已安装；不单独升级 |
+| Android 语言 | Kotlin | 2.2.10（AGP 9 内置 Kotlin） | 业务代码统一 Kotlin，不混写 Java；只应用 Compose 编译器插件 2.2.10 |
+| UI | Jetpack Compose + Material 3 | Compose BOM 2025.12.01；activity-compose 1.13.1 | 单 Activity；不新建 XML 布局 |
+| 构建 | AGP + Gradle | AGP 9.0.0；Gradle 9.1.0 | 以 Gradle Wrapper 固定，不使用本机 gradle |
+| JDK | JDK 21 | Android Studio JBR 21.0.8 / 系统 JDK 21.0.12.1 | Java/Kotlin target 17；全员 Gradle JDK 设为 21 |
+| Android SDK | compileSdk 36 / targetSdk 36 / minSdk 26 | API 36 | 本机 SDK 位于 `D:\Android\Sdk`；真机 Android 8.0+ |
+| 客户端架构 | 单个 `:app` 模块 + package 分层 | Compose + ViewModel + StateFlow + Repository | 不拆 Gradle 多模块；不引入 Hilt/Dagger，使用手动 `AppContainer` |
 | 本地与网络 | Room + DataStore；Retrofit + OkHttp + kotlinx.serialization | 版本由 `libs.versions.toml` 锁定 | 禁止 dynamic version、“+”、“SNAPSHOT” |
-| 后端 | Python + FastAPI | Python 3.12.x；FastAPI / Uvicorn / Pydantic 2 / SQLAlchemy 2 | SQLite + 本地文件存储；依赖精确写入 `requirements.txt` |
-| 后台任务 | FastAPI BackgroundTasks + 任务表 | `queued` / `processing` / `succeeded` / `failed` | 不引入 Celery / Redis / Docker |
-| AI 接入 | 后端 Provider 适配层 | `AI_PROVIDER=mock` 或 `real` | LLM/ASR 外部服务；Key 只在后端 `.env` |
+| 后端 | Python + FastAPI | Python 3.12.x；FastAPI 0.170.7；Uvicorn 0.58.0；Pydantic Settings 2.16.4 | 当前只有基础骨架；SQLite / SQLAlchemy 后续接入 |
+| 后台任务 | FastAPI BackgroundTasks + 任务表（后续） | `queued` / `processing` / `succeeded` / `failed` | 不引入 Celery / Redis / Docker |
+| AI 接入 | 后端 Provider 适配层 | `AI_PROVIDER=mock`（默认）；`real` 后续接入 | LLM/ASR 外部服务；Key 只在后端 `.env` |
 | 仓库与协作 | GitHub Monorepo | `main` + 短功能分支 + PR + CI | 一个仓库包含 `android/`、`backend/`、`docs/` |
 
-**版本锁定说明**：Compose BOM 采用 2026.09.00，不采用 2026.11.01。后者要求 `compileSdk 37.1`，而当前 AGP 9.4 最高支持 API 37，直接升级会造成构建不兼容。
+**版本锁定说明**：本机已安装 Android Studio 2025.2.3、JDK 21 和 Android SDK API 36，因此没有升级到 Quail 4 / API 37。AGP 9.0 起 Kotlin 支持内置，不再应用 `org.jetbrains.kotlin.android`，只应用 `org.jetbrains.kotlin.plugin.compose`（2.2.10）。Compose BOM 2025.12.01 与 compileSdk 36 对齐，赛程中不要升级。
 
 版本来源：
 
-- [Android Studio Quail 4 | 2026.1.4 Patch 1](https://developer.android.com/studio/releases/fixed-bugs/studio/2026.1.4)
-- [Android Gradle Plugin 9.4 release notes](https://developer.android.com/build/releases/agp-9-4-0-release-notes)
+- [Android Studio releases](https://developer.android.com/studio/releases)
+- [Android Gradle Plugin 9.0 release notes](https://developer.android.com/build/releases/agp-9-0-0-release-notes)
 - [Kotlin releases](https://kotlinlang.org/docs/releases.html)
 - [Jetpack Compose setup and dependencies](https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler)
 
 ## 2. 第一次环境准备
 
-### 2.1 Android 客户端（4 个人都要能跑起来）
+### 2.1 Android 客户端（当前由 owner 先跑通，后续所有成员都要会跑）
 
-1. 安装 **Android Studio Quail 4 2026.1.4 Patch 1**；
+1. 使用本机已安装的 **Android Studio Otter 3 Feature Drop 2025.2.3**，赛程中不升级；
 2. `Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK` 选择 **Embedded JDK 21**；
-3. 在 SDK Manager 安装 **Android SDK Platform 37**；Build Tools 使用 AGP 默认版本，不要手工修改；
+3. SDK Manager 已安装 **Android SDK Platform 36**；Build Tools 使用 AGP 默认版本，不要手工修改；
 4. 用 Android Studio 打开仓库里的 `android/` 目录，不要打开仓库根目录；
 5. 等待 Gradle Sync 完成，执行：
 
@@ -61,15 +63,15 @@ macOS / Linux 使用：
 ./gradlew assembleDebug
 ```
 
-6. 连接一台 Android 8.0+ 真机，或创建 API 36/37 模拟器；录音、相机、麦克风优先用真机验证。
+6. 连接一台 Android 8.0+ 真机，或创建 API 36 模拟器；录音、相机、麦克风优先用真机验证。
 
-### 2.2 后端（C/D 必须会跑，A/B 也要能启动 mock 模式）
+### 2.2 后端（当前由 owner 先跑通，后续后端成员必须会跑，客户端成员也要能启动 mock 模式）
 
 ```powershell
 cd backend
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt -r requirements-dev.txt
 copy .env.example .env
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
@@ -83,7 +85,7 @@ cp .env.example .env
 
 验证：
 
-- 访问 `http://127.0.0.1:8000/docs`；
+- 访问 `http://127.0.0.1:8000/docs` 和 `GET http://127.0.0.1:8000/api/v1/health`；
 - 先用 `AI_PROVIDER=mock` 跑通，再接真实模型服务；
 - 模拟器访问后端用 `http://10.0.2.2:8000`；
 - 真机访问电脑局域网 IP；Base URL 通过 `BuildConfig` 或 `local.properties` 配置，不提交到仓库。
@@ -108,35 +110,38 @@ backend/data/*.db
 
 ## 3. 仓库结构
 
-当前 PR 只包含文档和基础配置。代码骨架在后续 PR 中创建，目标结构如下：
+当前仓库已包含 Android 骨架、后端骨架和 CI 工作流；业务目录按以下结构继续扩展：
 
 ```text
 ai-learning-assistant/
 ├─ android/                                   # Android Studio 打开此目录
-│  ├─ app/src/main/java/com/team/aistudy/
-│  │  ├─ app/                                 # MainActivity、NavHost、AppContainer
-│  │  ├─ core/                                # network、db、audio、ui
-│  │  └─ feature/
-│  │     ├─ capture/                          # M1：录音、拍照、上传
-│  │     ├─ notes/                            # M2：笔记与来源跳转
-│  │     ├─ review/                           # M2：答题与反馈
-│  │     └─ report/                           # M2：学习报告
+│  ├─ app/src/main/java/com/hgx555/xunyuan/
+│  │  ├─ MainActivity.kt
+│  │  └─ ui/                                  # 当前入口；后续扩展 app/core/feature 包
 │  ├─ gradle/libs.versions.toml               # 唯一依赖版本来源
 │  └─ gradlew, gradlew.bat, gradle/wrapper/
 ├─ backend/
-│  ├─ app/                                    # FastAPI 入口、API、服务、数据模型
+│  ├─ app/
+│  │  ├─ main.py                              # FastAPI 入口
+│  │  ├─ api/v1/                              # 路由
+│  │  ├─ core/                                # 配置
+│  │  ├─ schemas/                             # Pydantic 模型
+│  │  └─ services/ai/                         # AI Provider 接口与 mock
 │  ├─ tests/
 │  ├─ requirements.txt
+│  ├─ requirements-dev.txt
 │  ├─ .env.example
 │  ├─ data/                                   # SQLite（不提交）
 │  └─ uploads/                                # 录音/图片（不提交）
 ├─ docs/
-│  ├─ api/openapi.json                        # 接口契约
-│  ├─ contracts/samples/                      # JSON 样例
+│  ├─ api/contract-options.md                 # 3 套 API 草案（待选型）
+│  ├─ api/openapi.json                        # 选型后冻结
+│  ├─ contracts/samples/                      # 选型后生成
 │  ├─ team.md
 │  ├─ development.md
 │  └─ features.md
 ├─ .github/workflows/ci.yml
+├─ .github/pull_request_template.md
 ├─ .gitignore / .editorconfig / .gitattributes
 └─ README.md
 ```
@@ -145,9 +150,9 @@ ai-learning-assistant/
 
 - 一个 Monorepo；客户端和后端可在同一个 PR 中一起改，接口变更不会漏；
 - Android 先做单 `:app` 模块，功能用 package 分开；
-- 包名统一为 `com.<团队名>.aistudy`，确定后不再修改；
+- 包名统一为 `com.hgx555.xunyuan`，确定后不再修改；根 Gradle 项目名为 `Xunyuan`；
 - 源码路径和文件名使用英文/拼音，不使用中文文件名；
-- `docs/api/openapi.json` 和 `docs/contracts/samples/` 是接口拼接的唯一依据。
+- API 选型完成后，`docs/api/openapi.json` 和 `docs/contracts/samples/` 是接口拼接的唯一依据。
 
 ## 4. GitHub 协作流程
 
@@ -159,7 +164,7 @@ ai-learning-assistant/
 - Required approvals = 1；
 - 禁止直接 push 和 force push；
 - 禁止删除 `main`；
-- CI 建立并成功运行后，在分支保护中勾选 `android-build` 和 `backend-test`。
+- `.github/workflows/ci.yml` 已加入；首次成功运行后，在分支保护中勾选 `android-build` 和 `backend-test`。
 
 如果未来把仓库改为 Private，需要 owner 有 GitHub Pro（或通过 GitHub Education 获得 Pro），否则私有仓库的分支保护无法生效。改为 Private 前必须先确认这一点。
 
@@ -208,10 +213,10 @@ git push -u origin feat/m1-capture
 
 ### 4.5 CI 与发布
 
-GitHub Actions 在 PR 和 push `main` 时至少跑：
+GitHub Actions 工作流位于 `.github/workflows/ci.yml`，在 PR 和 push `main` 时跑：
 
 - `backend-test`：Python 3.12，安装依赖并执行测试；
-- `android-build`：JDK 21、Android SDK 37，执行 `./gradlew assembleDebug`，上传 APK artifact。
+- `android-build`：JDK 21、Android SDK 36，执行 `./gradlew assembleDebug`，上传 APK artifact。
 
 发布规则：
 
@@ -221,10 +226,11 @@ GitHub Actions 在 PR 和 push `main` 时至少跑：
 
 ## 5. 接口契约
 
-所有接口使用 `/api/v1` 前缀。客户端和后端都只认 `docs/api/openapi.json` 与 `docs/contracts/samples/` 里的字段。
+所有接口使用 `/api/v1` 前缀。当前契约尚未冻结，候选方案见 `docs/api/contract-options.md`；选型后客户端和后端都只认 `docs/api/openapi.json` 与 `docs/contracts/samples/` 里的字段。
 
 | 对象 | 关键字段 | 用途 |
 |---|---|---|
+| User | `user_id, email, display_name` | 账户、登录与数据归属 |
 | Job / Task | `job_id, status, error_code, result` | 异步入队、进度查询、失败重试 |
 | Recording | `recording_id, course_id, media_type, status` | 录音/照片任务，绑定课程 |
 | TranscriptSegment | `segment_id, recording_id, start_ms, end_ms, text, confidence` | 转写段落与时间戳 |
@@ -244,7 +250,7 @@ GitHub Actions 在 PR 和 push `main` 时至少跑：
 
 | 时间 | 必须达到的集成状态 | 验收 |
 |---|---|---|
-| D1 | 仓库骨架、版本锁定、接口契约、mock 数据；Android 与后端都能启动 | 仓库可克隆，CI 可跑 |
+| 启动完成 | 版本锁定、API 契约选择、Android/后端骨架、CI 首次运行 | 仓库可克隆，CI 可跑 |
 | 第 1 周中 | 客户端录音/拍照 → 上传 → 后端返回 mock 任务状态；APK 可安装 | A/C 演示 |
 | 第 1 周末 | 真实 60–120 秒音频 → 转写 → 带时间戳笔记；来源可回跳 | A/B/C/D 本地跑通 |
 | 第 2 周中 | 真实笔记 → 出题 → 作答 → 评分/追问；全链路联调 | 四人均可走通 |
