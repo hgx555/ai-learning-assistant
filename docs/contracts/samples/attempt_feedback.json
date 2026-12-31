@@ -1,0 +1,60 @@
+{
+  "attempt_id": "att_01J9Z3K8T5",
+  "question_id": "q_01J9Z3K8T5",
+  "course_id": "course_01J9Z3K8T5",
+  "attempt_number": 1,
+  "is_retry": false,
+  "answer_text": "导数就是函数在某一点的变化率，是平均变化率当自变量增量趋近于 0 时的极限。",
+  "score": 85.0,
+  "verdict": "correct",
+  "feedback": {
+    "summary": "核心意思答对了，能说出“平均变化率当增量趋近于 0 的极限”；但没有写出极限表达式，也没有提到极限存在的前提。",
+    "hit_points": [
+      "说出导数是函数在某一点的变化率",
+      "说出平均变化率当自变量增量趋近于 0 时的极限"
+    ],
+    "missing_points": [
+      "未写出极限表达式 f'(x0)=lim_{Δx→0}[f(x0+Δx)-f(x0)]/Δx",
+      "未说明该极限必须存在（左右极限相等）"
+    ],
+    "hints": [
+      "试着把平均变化率写成 (f(x0+Δx)-f(x0))/Δx，再让 Δx→0",
+      "想一想：如果左右极限不相等，导数还存在吗？"
+    ],
+    "evidence_quotes": [
+      {
+        "quote": "平均变化率当自变量增量趋近于 0 时的极限",
+        "from": "user_answer",
+        "source_span": null
+      },
+      {
+        "quote": "平均变化率当 Δx 趋近于 0 时的极限，记作 f'(x0)",
+        "from": "source_span",
+        "source_span": {
+          "source_type": "audio",
+          "recording_id": "rec_01J9Z3K8T5",
+          "start_ms": 4200,
+          "end_ms": 9800,
+          "segment_ids": [
+            "seg_0002"
+          ],
+          "quote": "平均变化率当 Δx 趋近于 0 时的极限"
+        }
+      }
+    ],
+    "confidence": 0.86,
+    "needs_user_confirmation": false
+  },
+  "counts_toward_mastery": true,
+  "mastery_after": {
+    "knowledge_point_id": "kp_derivative_def",
+    "knowledge_point_name": "导数的定义",
+    "course_id": "course_01J9Z3K8T5",
+    "status": "learning",
+    "score": 72.0,
+    "evidence_count": 1,
+    "updated_at": "2026-12-31T08:06:10Z"
+  },
+  "is_ai_generated": true,
+  "created_at": "2026-12-31T08:06:10Z"
+}

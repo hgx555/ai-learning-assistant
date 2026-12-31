@@ -46,9 +46,9 @@ backend/
 
 ## 下一步
 
-1. 等团队在 `docs/api/contract-options.md` 中选定 API 方案；
-2. 实现注册/登录/JWT 和用户模型；
-3. 冻结 `docs/api/openapi.json` 并补样例 JSON；
-4. 接入课程、上传任务、笔记、出题、作答与掌握度。
+1. API 契约已冻结：`docs/api/openapi.json`（方案 A，说明见 `docs/api/README.md`，样例见 `docs/contracts/samples/`）；
+2. 实现注册/登录/JWT 和用户模型（`/auth/*`）；
+3. 接入课程、录音上传与 Job 状态机、结构化笔记与来源校验；
+4. 接入出题、作答评分（证据校验）、追问、掌握度与学习报告。
 
 > `JWT_SECRET` 在 `.env` 中配置，不能提交真实值；`AI_PROVIDER=real` 的真实模型适配尚未实现。

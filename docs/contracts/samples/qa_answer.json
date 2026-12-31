@@ -1,0 +1,24 @@
+{
+  "answer": "老师说的是：函数 f(x) 在 x0 处的导数是平均变化率当 Δx 趋近于 0 时的极限，记作 f'(x0)（见课堂 00:04–00:10）。",
+  "found": true,
+  "citations": [
+    {
+      "source_type": "audio",
+      "recording_id": "rec_01J9Z3K8T5",
+      "start_ms": 4200,
+      "end_ms": 9800,
+      "segment_ids": [
+        "seg_0002"
+      ],
+      "quote": "平均变化率当 Δx 趋近于 0 时的极限，记作 f'(x0)"
+    }
+  ],
+  "referenced_note_ids": [
+    "note_01J9Z3K8T5"
+  ],
+  "referenced_question_ids": [
+    "q_01J9Z3K8T5"
+  ],
+  "confidence": 0.82,
+  "agent_run_id": "run_01J9Z3K8T7"
+}

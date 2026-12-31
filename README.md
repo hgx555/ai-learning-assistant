@@ -42,7 +42,7 @@
 | Android 项目 | 已建立，Debug APK 已本地构建验证 |
 | FastAPI 后端 | 已建立最小骨架与 `/api/v1/health` |
 | GitHub Actions CI | 已加入工作流，等待首次推送运行 |
-| API 契约 | 尚未冻结，见 [contract-options.md](docs/api/contract-options.md) |
+| API 契约 | 已冻结：`docs/api/openapi.json` + `docs/contracts/samples/`（方案 A，见 [docs/api/README.md](docs/api/README.md)） |
 
 ## 技术栈（已按本机环境核对）
 
@@ -88,7 +88,10 @@ ai-learning-assistant/
 │  ├─ team.md
 │  ├─ development.md
 │  ├─ features.md
-│  └─ api/contract-options.md       # 3 套 API 草案，供选择
+│  ├─ api/contract-options.md       # 3 套 API 草案与选型记录
+│  ├─ api/README.md                 # 契约说明、校验规则与决策
+│  ├─ api/openapi.json              # 已冻结的 API 契约
+│  └─ contracts/samples/            # 样例 JSON（16 份）
 ├─ .github/workflows/ci.yml
 ├─ .github/pull_request_template.md
 ├─ .gitignore
@@ -104,7 +107,9 @@ ai-learning-assistant/
 | [docs/team.md](docs/team.md) | 后续团队分工与模块边界（当前暂缓） |
 | [docs/development.md](docs/development.md) | 环境、版本、分支保护、PR/CI、契约约定 |
 | [docs/features.md](docs/features.md) | P0/P1 功能、创新点、3 周排期 |
-| [docs/api/contract-options.md](docs/api/contract-options.md) | 3 套 API 契约方案与推荐选项 |
+| [docs/api/contract-options.md](docs/api/contract-options.md) | 3 套 API 契约方案与选型记录 |
+| [docs/api/README.md](docs/api/README.md) | 已冻结 API 契约的说明、校验规则与样例索引 |
+| [docs/api/openapi.json](docs/api/openapi.json) | 已冻结的 OpenAPI 3.0 契约（42 路径 / 57 操作） |
 
 ## 登录约定
 
@@ -114,7 +119,7 @@ ai-learning-assistant/
 - JWT Bearer Token；
 - 注册后自动登录；
 - v1 不做邮箱验证、第三方登录和短信登录；
-- 具体的登录接口与字段在 API 契约中确认后落地。
+- 具体的登录接口与字段见冻结的 API 契约（`docs/api/openapi.json`）。
 
 ## 本地启动
 
@@ -149,7 +154,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - [x] Android 项目骨架，指定版本锁定，本地 Debug 构建通过
 - [x] FastAPI 后端骨架、`/api/v1/health` 和基础测试
 - [x] GitHub Actions 工作流
-- [ ] API 契约选型并冻结 `openapi.json` 与样例 JSON
+- [x] API 契约选型并冻结 `openapi.json` 与样例 JSON（方案 A，2026-12-31）
 - [ ] 登录 / 注册接口和客户端登录流程
 - [ ] M1–M5 业务功能
 - [ ] 5–10 人用户试用与最终 Beta APK

@@ -1,0 +1,72 @@
+{
+  "recording_id": "rec_01J9Z3K8T5",
+  "language": "zh",
+  "segments": [
+    {
+      "segment_id": "seg_0001",
+      "recording_id": "rec_01J9Z3K8T5",
+      "seq": 0,
+      "start_ms": 0,
+      "end_ms": 4200,
+      "text": "同学们，上节课我们讲了导数的定义。",
+      "confidence": 0.97,
+      "low_confidence": false,
+      "is_noise": false
+    },
+    {
+      "segment_id": "seg_0002",
+      "recording_id": "rec_01J9Z3K8T5",
+      "seq": 1,
+      "start_ms": 4200,
+      "end_ms": 9800,
+      "text": "函数 f(x) 在 x0 处的导数，是平均变化率当 Δx 趋近于 0 时的极限，记作 f'(x0)。",
+      "confidence": 0.95,
+      "low_confidence": false,
+      "is_noise": false
+    },
+    {
+      "segment_id": "seg_0003",
+      "recording_id": "rec_01J9Z3K8T5",
+      "seq": 2,
+      "start_ms": 9800,
+      "end_ms": 15400,
+      "text": "要注意，这个极限必须存在；如果左右极限不相等，导数就不存在。",
+      "confidence": 0.55,
+      "low_confidence": true,
+      "is_noise": false
+    },
+    {
+      "segment_id": "seg_0004",
+      "recording_id": "rec_01J9Z3K8T5",
+      "seq": 3,
+      "start_ms": 15400,
+      "end_ms": 21000,
+      "text": "举个物理例子：位移对时间的导数就是瞬时速度。",
+      "confidence": 0.93,
+      "low_confidence": false,
+      "is_noise": false
+    },
+    {
+      "segment_id": "seg_0005",
+      "recording_id": "rec_01J9Z3K8T5",
+      "seq": 4,
+      "start_ms": 21000,
+      "end_ms": 26000,
+      "text": "好，我们做一道例题，求函数 f(x) 等于 x 平方在 x0 等于 1 处的导数。",
+      "confidence": 0.91,
+      "low_confidence": false,
+      "is_noise": false
+    },
+    {
+      "segment_id": "seg_0006",
+      "recording_id": "rec_01J9Z3K8T5",
+      "seq": 5,
+      "start_ms": 54000,
+      "end_ms": 56000,
+      "text": "……",
+      "confidence": 0.21,
+      "low_confidence": true,
+      "is_noise": true
+    }
+  ]
+}

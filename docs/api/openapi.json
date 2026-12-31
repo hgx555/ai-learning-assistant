@@ -1,0 +1,5033 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "寻源 API",
+    "version": "1.0.0",
+    "description": "寻源（AI 智能学习助手）后端 API 契约 v1。\n\n约定：\n- 所有接口前缀 /api/v1；\n- 除 /health、/auth/register、/auth/login 外均需 `Authorization: Bearer <token>`；\n- 时间统一 ISO 8601 UTC；录音时间戳为毫秒整数 start_ms/end_ms；\n- 异步任务统一返回 job_id，轮询 GET /jobs/{job_id}；Job 内含 agent_run_id 与 steps；\n- source_spans 必须指向真实存在的转写段或课件；无有效来源时 is_ai_inferred=true；\n- 错误统一格式 {code, message, details}。\n选型与字段说明见 docs/api/README.md，样例见 docs/contracts/samples/。"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000",
+      "description": "本机开发"
+    },
+    {
+      "url": "http://10.0.2.2:8000",
+      "description": "Android 模拟器访问本机后端"
+    }
+  ],
+  "tags": [
+    {
+      "name": "system",
+      "description": "健康检查"
+    },
+    {
+      "name": "auth",
+      "description": "注册、登录与会话"
+    },
+    {
+      "name": "account",
+      "description": "隐私授权、数据删除、继续学习"
+    },
+    {
+      "name": "courses",
+      "description": "课程/讲座"
+    },
+    {
+      "name": "media",
+      "description": "录音与课件的上传、转写、OCR"
+    },
+    {
+      "name": "jobs",
+      "description": "异步任务与 Agent 执行日志"
+    },
+    {
+      "name": "notes",
+      "description": "结构化笔记、来源追溯与人工纠错"
+    },
+    {
+      "name": "review",
+      "description": "出题、作答、追问、掌握度与复习队列"
+    },
+    {
+      "name": "reports",
+      "description": "学习报告"
+    },
+    {
+      "name": "markers",
+      "description": "课堂“没听懂”标记与补课卡"
+    },
+    {
+      "name": "assistant",
+      "description": "语音问答/找笔记（文本接口）、检索与导出"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "健康检查",
+        "operationId": "getHealth",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "注册（成功即自动登录）",
+        "operationId": "register",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已创建",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "邮箱 + 密码登录",
+        "operationId": "login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "退出登录（客户端清除 token）",
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "成功，无返回内容"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "获取当前用户",
+        "operationId": "getMe",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/me/consent": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "查看隐私授权状态",
+        "operationId": "getConsent",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consent"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "account"
+        ],
+        "summary": "同意/更新授权",
+        "description": "只有 accepted=true 且包含对应 scope 时才允许采集上传和 AI 处理。",
+        "operationId": "putConsent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consent"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "撤回授权",
+        "description": "撤回后服务端停止新的转写/OCR/出题等 AI 处理；再次采集前必须重新同意。",
+        "operationId": "revokeConsent",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Consent"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/me/data": {
+      "delete": {
+        "tags": [
+          "account"
+        ],
+        "summary": "删除当前用户的全部服务端数据",
+        "description": "删除课程、录音、课件、笔记、题目、作答、报告等；不可恢复。",
+        "operationId": "deleteMyData",
+        "responses": {
+          "204": {
+            "description": "成功，无返回内容"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/me/continue": {
+      "get": {
+        "tags": [
+          "account"
+        ],
+        "summary": "首页“继续上次学习”状态",
+        "operationId": "getContinueState",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContinueState"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/courses": {
+      "get": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "课程/讲座列表",
+        "operationId": "listCourses",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "创建课程/讲座",
+        "operationId": "createCourse",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已创建",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}": {
+      "get": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "课程详情",
+        "operationId": "getCourse",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "修改课程标题/学科/日期/目标",
+        "operationId": "updateCourse",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "删除课程及其全部数据",
+        "operationId": "deleteCourse",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功，无返回内容"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/recordings": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "课程下的录音列表",
+        "operationId": "listRecordings",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "上传录音（返回 recording + 处理任务）",
+        "description": "先创建 recording，再异步执行“转写 + 结构化笔记”；客户端轮询 GET /jobs/{job_id}。需要 consent 包含 upload 与 ai_processing。",
+        "operationId": "uploadRecording",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "音频文件（建议 wav/m4a/mp3）"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "可选标题"
+                  },
+                  "duration_ms": {
+                    "type": "integer",
+                    "description": "客户端记录的时长（毫秒）"
+                  },
+                  "recorded_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "录音开始时间"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已接受，异步处理中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingUploadResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    },
+    "/recordings/{recording_id}": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "录音详情",
+        "operationId": "getRecording",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recording"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "media"
+        ],
+        "summary": "删除录音及其转写/笔记",
+        "operationId": "deleteRecording",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功，无返回内容"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/recordings/{recording_id}/transcript": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "获取转写段落（含时间戳与置信度）",
+        "operationId": "getTranscript",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcript"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/recordings/{recording_id}/transcribe": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "重新转写（识别质量不好时重试）",
+        "operationId": "retranscribeRecording",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "已接受，异步处理中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/slides": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "课程下的课件/照片列表",
+        "operationId": "listSlides",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlideList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "上传课件/板书照片（单独 OCR）",
+        "operationId": "uploadSlide",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "图片文件（jpg/png/webp）"
+                  },
+                  "captured_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "拍摄时间"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已接受，异步处理中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlideUploadResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        }
+      }
+    },
+    "/slides/{slide_id}": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "课件详情",
+        "operationId": "getSlide",
+        "parameters": [
+          {
+            "name": "slide_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Slide"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "media"
+        ],
+        "summary": "删除课件",
+        "operationId": "deleteSlide",
+        "parameters": [
+          {
+            "name": "slide_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功，无返回内容"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/slides/{slide_id}/ocr": {
+      "post": {
+        "tags": [
+          "media"
+        ],
+        "summary": "重新识别课件文字",
+        "operationId": "rerunSlideOcr",
+        "parameters": [
+          {
+            "name": "slide_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "已接受，异步处理中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "查询任务状态、进度、结果与 Agent 步骤日志",
+        "description": "轮询该接口直到 status 为 succeeded 或 failed；失败时查看 error_code/error_message，retryable=true 时可 POST /jobs/{job_id}/retry。",
+        "operationId": "getJob",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/jobs": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "任务列表（按课程/状态/类型筛选）",
+        "operationId": "listJobs",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "description": "按课程过滤",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "按状态过滤",
+            "schema": {
+              "$ref": "#/components/schemas/JobStatus"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "按类型过滤",
+            "schema": {
+              "$ref": "#/components/schemas/JobType"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "最多返回条数，默认 20，最大 100",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}/retry": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "重试失败任务",
+        "operationId": "retryJob",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "已接受，异步处理中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/agent/runs/{agent_run_id}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "查看 Agent 执行日志（工具调用、来源、状态）",
+        "operationId": "getAgentRun",
+        "parameters": [
+          {
+            "name": "agent_run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRun"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/notes": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "课程下的结构化笔记列表",
+        "operationId": "listNotes",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/notes/{note_id}": {
+      "get": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "笔记详情（含来源 source_spans）",
+        "operationId": "getNote",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "人工纠错（编辑/补充/删除段落）",
+        "description": "传入 sections 时整体替换段落列表；带 base_version 做乐观锁，冲突返回 409 VERSION_CONFLICT。",
+        "operationId": "updateNote",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "删除笔记",
+        "operationId": "deleteNote",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功，无返回内容"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/notes/{note_id}/sections/{section_id}/confirm": {
+      "post": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "确认低置信度段落",
+        "operationId": "confirmNoteSection",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteSection"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/notes/{note_id}/reprocess": {
+      "post": {
+        "tags": [
+          "notes"
+        ],
+        "summary": "重新整理笔记（基于当前转写与人工修改）",
+        "operationId": "reprocessNote",
+        "parameters": [
+          {
+            "name": "note_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "已接受，异步处理中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/quizzes": {
+      "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "课程下的题组列表",
+        "operationId": "listQuizzes",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "review"
+        ],
+        "summary": "生成题组（异步，返回 quiz_id + job_id）",
+        "operationId": "createQuiz",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuizCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已接受，异步处理中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/quizzes/{quiz_id}": {
+      "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "获取题组与题目",
+        "operationId": "getQuiz",
+        "parameters": [
+          {
+            "name": "quiz_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quiz"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/questions/{question_id}": {
+      "patch": {
+        "tags": [
+          "review"
+        ],
+        "summary": "修改题目（题干/选项/答案/难度）",
+        "operationId": "updateQuestion",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "review"
+        ],
+        "summary": "删除题目",
+        "operationId": "deleteQuestion",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "成功，无返回内容"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/questions/{question_id}/attempts": {
+      "post": {
+        "tags": [
+          "review"
+        ],
+        "summary": "提交作答（返回评分、反馈、掌握度）",
+        "description": "首次作答（is_retry=false）计入掌握度；重答（is_retry=true）不改变掌握度。带 client_attempt_id 时幂等。",
+        "operationId": "submitAttempt",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已创建",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attempt"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "题目的历史作答",
+        "operationId": "listAttempts",
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/attempts/{attempt_id}/follow-up": {
+      "post": {
+        "tags": [
+          "review"
+        ],
+        "summary": "苏格拉底式追问 / 费曼讲解下一轮",
+        "description": "最多 3 轮；最后一轮返回 is_final=true 与简短评价。",
+        "operationId": "createFollowUp",
+        "parameters": [
+          {
+            "name": "attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowUpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpTurn"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/attempts/{attempt_id}/follow-ups": {
+      "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "查看追问历史",
+        "operationId": "listFollowUps",
+        "parameters": [
+          {
+            "name": "attempt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/mastery": {
+      "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "课程知识点掌握度（含依据数量）",
+        "operationId": "getMastery",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasteryReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/mastery/{knowledge_point_id}/evidence": {
+      "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "查看某知识点的掌握度依据",
+        "operationId": "getMasteryEvidence",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "knowledge_point_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasteryEvidenceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/knowledge-points/{knowledge_point_id}/confirm": {
+      "post": {
+        "tags": [
+          "review"
+        ],
+        "summary": "用户确认自评掌握度",
+        "operationId": "confirmMastery",
+        "parameters": [
+          {
+            "name": "knowledge_point_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MasteryConfirmRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasteryState"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/review-queue": {
+      "get": {
+        "tags": [
+          "review"
+        ],
+        "summary": "待复习清单",
+        "operationId": "getReviewQueue",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewQueue"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/study-sessions": {
+      "post": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "上报学习会话（用于真实学习时长统计）",
+        "description": "客户端进入笔记/复习/答题页时记录起点，离开或切后台时调用一次上报 duration_ms。",
+        "operationId": "createStudySession",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudySessionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已创建",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySession"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/report": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "学习报告（数字全部来自真实记录）",
+        "operationId": "getStudyReport",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/recordings/{recording_id}/markers": {
+      "get": {
+        "tags": [
+          "markers"
+        ],
+        "summary": "录音的“没听懂”标记列表",
+        "operationId": "listMarkers",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkerList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "markers"
+        ],
+        "summary": "新增“没听懂”标记并生成补课卡（异步）",
+        "operationId": "createMarker",
+        "parameters": [
+          {
+            "name": "recording_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkerCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已接受，异步处理中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkerAccepted"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/markers/{marker_id}": {
+      "get": {
+        "tags": [
+          "markers"
+        ],
+        "summary": "查看标记与补课卡",
+        "operationId": "getMarker",
+        "parameters": [
+          {
+            "name": "marker_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Marker"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/qa/ask": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "语音问答 / 找笔记（文本查询，返回带引用回答）",
+        "description": "客户端用系统语音识别把语音转成文本后调用；找不到依据时 found=false 且明确说明找不到。",
+        "operationId": "askQuestion",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QaAskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QaAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "全文/图片文字搜索（P1）",
+        "x-priority": "P1",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "关键词",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "description": "限定课程",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "description": "结果类型，逗号分隔，缺省全部",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "最多返回条数，默认 20",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    },
+    "/courses/{course_id}/exports": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "summary": "导出 Markdown / Anki / 错题本（P1）",
+        "x-priority": "P1",
+        "operationId": "exportCourse",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Goal": {
+        "type": "string",
+        "enum": [
+          "foundation",
+          "final_review",
+          "postgrad",
+          "interest"
+        ],
+        "description": "学习目标：foundation=补基础，final_review=期末复习，postgrad=考研，interest=兴趣"
+      },
+      "JobType": {
+        "type": "string",
+        "enum": [
+          "process_recording",
+          "transcribe",
+          "generate_notes",
+          "process_slide",
+          "generate_quiz",
+          "generate_makeup_card"
+        ],
+        "description": "process_recording=转写+结构化笔记；transcribe=仅重新转写；generate_notes=重新生成笔记；process_slide=课件 OCR；generate_quiz=出题；generate_makeup_card=补课卡"
+      },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "processing",
+          "succeeded",
+          "failed"
+        ]
+      },
+      "JobStepStatus": {
+        "type": "string",
+        "enum": [
+          "succeeded",
+          "failed",
+          "skipped"
+        ]
+      },
+      "ToolName": {
+        "type": "string",
+        "enum": [
+          "asr",
+          "ocr",
+          "llm",
+          "retrieval",
+          "validator",
+          "mastery"
+        ]
+      },
+      "NoteSectionKind": {
+        "type": "string",
+        "enum": [
+          "outline",
+          "key_point",
+          "term",
+          "example",
+          "question",
+          "summary"
+        ],
+        "description": "大纲、要点、术语、例题、疑问、总结"
+      },
+      "QuestionType": {
+        "type": "string",
+        "enum": [
+          "single_choice",
+          "short_answer",
+          "flashcard"
+        ]
+      },
+      "Difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "correct",
+          "partial",
+          "incorrect"
+        ]
+      },
+      "MasteryStatus": {
+        "type": "string",
+        "enum": [
+          "not_started",
+          "learning",
+          "mastered",
+          "needs_review"
+        ]
+      },
+      "RecordStatus": {
+        "type": "string",
+        "enum": [
+          "uploaded",
+          "processing",
+          "ready",
+          "failed"
+        ]
+      },
+      "SlideStatus": {
+        "type": "string",
+        "enum": [
+          "uploaded",
+          "processing",
+          "ready",
+          "failed"
+        ]
+      },
+      "QuizStatus": {
+        "type": "string",
+        "enum": [
+          "generating",
+          "ready",
+          "failed"
+        ]
+      },
+      "MarkerStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "failed"
+        ]
+      },
+      "AgentIntent": {
+        "type": "string",
+        "enum": [
+          "organize",
+          "review",
+          "qa",
+          "makeup_card"
+        ]
+      },
+      "ReviewReason": {
+        "type": "string",
+        "enum": [
+          "wrong_attempt",
+          "low_mastery",
+          "user_marked",
+          "due"
+        ]
+      },
+      "ConsentScope": {
+        "type": "string",
+        "enum": [
+          "audio",
+          "camera",
+          "upload",
+          "ai_processing"
+        ]
+      },
+      "SearchResultType": {
+        "type": "string",
+        "enum": [
+          "course",
+          "note",
+          "transcript",
+          "slide",
+          "question"
+        ]
+      },
+      "ExportFormat": {
+        "type": "string",
+        "enum": [
+          "markdown",
+          "anki",
+          "wrong_questions"
+        ]
+      },
+      "StudySessionKind": {
+        "type": "string",
+        "enum": [
+          "notes",
+          "review",
+          "quiz"
+        ],
+        "description": "学习会话类型：看笔记/复习/答题"
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "稳定的错误码，例如 AUTH_EMAIL_EXISTS、NOT_FOUND",
+            "format": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "可直接展示给用户的中文错误信息"
+          },
+          "details": {
+            "type": "object",
+            "properties": {},
+            "description": "附加信息（字段错误、冲突 ID 等）"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "ok 表示服务可用"
+          },
+          "service": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "ai_provider": {
+            "type": "string",
+            "description": "当前生效的 AI Provider，如 mock"
+          },
+          "ai_ready": {
+            "type": "boolean",
+            "description": "Provider 是否已配置可用"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "ai_provider",
+          "ai_ready"
+        ]
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "用户 ID，前缀 usr_"
+          },
+          "email": {
+            "type": "string",
+            "description": "邮箱",
+            "format": "email"
+          },
+          "display_name": {
+            "type": "string",
+            "description": "显示名"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "display_name",
+          "created_at"
+        ]
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "邮箱",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "密码，8-72 位",
+            "minLength": 8,
+            "maxLength": 72
+          },
+          "display_name": {
+            "type": "string",
+            "description": "显示名，1-40 字符",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "display_name"
+        ]
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "邮箱",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "密码"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "JWT access token"
+          },
+          "token_type": {
+            "type": "string",
+            "description": "固定为 bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "过期秒数，v1 为 604800（7 天）"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "access_token",
+          "token_type",
+          "expires_in",
+          "user"
+        ]
+      },
+      "ConsentScopes": {
+        "type": "object",
+        "properties": {
+          "audio": {
+            "type": "boolean",
+            "description": "录音"
+          },
+          "camera": {
+            "type": "boolean",
+            "description": "相机/拍照"
+          },
+          "upload": {
+            "type": "boolean",
+            "description": "上传到服务端"
+          },
+          "ai_processing": {
+            "type": "boolean",
+            "description": "AI 处理（转写/笔记/出题等）"
+          }
+        },
+        "required": [
+          "audio",
+          "camera",
+          "upload",
+          "ai_processing"
+        ]
+      },
+      "Consent": {
+        "type": "object",
+        "properties": {
+          "consent_version": {
+            "type": "string",
+            "description": "授权说明版本，例如 2026-12-31.v1"
+          },
+          "accepted": {
+            "type": "boolean",
+            "description": "当前是否有效同意"
+          },
+          "accepted_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "最近一次同意时间",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "最近一次撤回时间",
+            "format": "date-time"
+          },
+          "scopes": {
+            "$ref": "#/components/schemas/ConsentScopes"
+          }
+        },
+        "required": [
+          "consent_version",
+          "accepted",
+          "scopes"
+        ]
+      },
+      "ConsentUpdate": {
+        "type": "object",
+        "properties": {
+          "consent_version": {
+            "type": "string",
+            "description": "用户阅读并同意的授权说明版本"
+          },
+          "scopes": {
+            "$ref": "#/components/schemas/ConsentScopes"
+          }
+        },
+        "required": [
+          "consent_version",
+          "scopes"
+        ]
+      },
+      "Course": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "description": "课程/讲座 ID，前缀 course_"
+          },
+          "title": {
+            "type": "string",
+            "description": "标题"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true,
+            "description": "学科"
+          },
+          "date": {
+            "type": "string",
+            "description": "课程/讲座日期 YYYY-MM-DD",
+            "format": "date"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          },
+          "recordings_count": {
+            "type": "integer",
+            "description": "该课程下的录音数量"
+          },
+          "slides_count": {
+            "type": "integer",
+            "description": "该课程下的课件/照片数量"
+          },
+          "notes_count": {
+            "type": "integer",
+            "description": "该课程下的笔记数量"
+          },
+          "due_review_count": {
+            "type": "integer",
+            "description": "待复习知识点数量"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "course_id",
+          "title",
+          "date",
+          "goal",
+          "recordings_count",
+          "slides_count",
+          "notes_count",
+          "due_review_count",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "CourseCreate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "标题，1-100 字符",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true,
+            "description": "学科"
+          },
+          "date": {
+            "type": "string",
+            "description": "课程/讲座日期 YYYY-MM-DD",
+            "format": "date"
+          },
+          "goal": {
+            "type": "string",
+            "enum": [
+              "foundation",
+              "final_review",
+              "postgrad",
+              "interest"
+            ],
+            "description": "缺省 foundation"
+          }
+        },
+        "required": [
+          "title",
+          "date"
+        ]
+      },
+      "CourseUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD",
+            "format": "date"
+          },
+          "goal": {
+            "$ref": "#/components/schemas/Goal"
+          }
+        }
+      },
+      "CourseList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Course"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SourceSpan": {
+        "type": "object",
+        "properties": {
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "audio",
+              "slide"
+            ],
+            "description": "audio=录音时间段；slide=课件图片"
+          },
+          "recording_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "audio 来源必填"
+          },
+          "start_ms": {
+            "type": "integer",
+            "nullable": true,
+            "description": "audio 来源必填，毫秒"
+          },
+          "end_ms": {
+            "type": "integer",
+            "nullable": true,
+            "description": "audio 来源必填，毫秒"
+          },
+          "segment_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "转写段落 ID；用于服务端校验来源是否真实存在"
+            },
+            "nullable": true
+          },
+          "slide_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "slide 来源必填"
+          },
+          "quote": {
+            "type": "string",
+            "nullable": true,
+            "description": "来源文本摘录（可选）"
+          }
+        },
+        "required": [
+          "source_type"
+        ],
+        "description": "来源锚点。audio: recording_id+start_ms+end_ms(+segment_ids)；slide: slide_id。"
+      },
+      "Recording": {
+        "type": "object",
+        "properties": {
+          "recording_id": {
+            "type": "string",
+            "description": "录音 ID，前缀 rec_"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "用户可选的标题"
+          },
+          "media_type": {
+            "type": "string",
+            "enum": [
+              "audio"
+            ]
+          },
+          "mime_type": {
+            "type": "string",
+            "description": "例如 audio/wav"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "description": "录音时长（毫秒）"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "description": "文件大小（字节）"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          },
+          "job_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "最近一次处理该录音的 job_id"
+          },
+          "audio_url": {
+            "type": "string",
+            "description": "原始音频可播放地址（服务端相对路径）"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "recorded_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "录音开始时间",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "recording_id",
+          "course_id",
+          "media_type",
+          "mime_type",
+          "duration_ms",
+          "size_bytes",
+          "status",
+          "audio_url",
+          "created_at"
+        ]
+      },
+      "RecordingList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recording"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "RecordingUploadResponse": {
+        "type": "object",
+        "properties": {
+          "recording": {
+            "$ref": "#/components/schemas/Recording"
+          },
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          }
+        },
+        "required": [
+          "recording",
+          "job"
+        ]
+      },
+      "TranscriptSegment": {
+        "type": "object",
+        "properties": {
+          "segment_id": {
+            "type": "string",
+            "description": "转写段落 ID，前缀 seg_"
+          },
+          "recording_id": {
+            "type": "string"
+          },
+          "seq": {
+            "type": "integer",
+            "description": "段落序号（从 0 开始）"
+          },
+          "start_ms": {
+            "type": "integer"
+          },
+          "end_ms": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string",
+            "description": "中文转写文本"
+          },
+          "confidence": {
+            "type": "number",
+            "description": "识别置信度 0-1",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "low_confidence": {
+            "type": "boolean",
+            "description": "低于阈值时为 true，客户端需提示用户核对"
+          },
+          "is_noise": {
+            "type": "boolean",
+            "description": "疑似噪声/无语音段"
+          }
+        },
+        "required": [
+          "segment_id",
+          "recording_id",
+          "seq",
+          "start_ms",
+          "end_ms",
+          "text",
+          "confidence",
+          "low_confidence",
+          "is_noise"
+        ]
+      },
+      "Transcript": {
+        "type": "object",
+        "properties": {
+          "recording_id": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "description": "语言代码，例如 zh"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TranscriptSegment"
+            }
+          }
+        },
+        "required": [
+          "recording_id",
+          "language",
+          "segments"
+        ]
+      },
+      "Slide": {
+        "type": "object",
+        "properties": {
+          "slide_id": {
+            "type": "string",
+            "description": "课件/照片 ID，前缀 slide_"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": "string",
+            "description": "图片访问地址（服务端相对路径）"
+          },
+          "captured_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "拍摄时间",
+            "format": "date-time"
+          },
+          "width": {
+            "type": "integer",
+            "description": "像素宽"
+          },
+          "height": {
+            "type": "integer",
+            "description": "像素高"
+          },
+          "ocr_status": {
+            "$ref": "#/components/schemas/SlideStatus"
+          },
+          "ocr_text": {
+            "type": "string",
+            "nullable": true,
+            "description": "OCR 识别文字"
+          },
+          "ocr_confidence": {
+            "type": "number",
+            "nullable": true,
+            "description": "OCR 置信度 0-1"
+          },
+          "job_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "最近一次 OCR 任务的 job_id"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slide_id",
+          "course_id",
+          "image_url",
+          "width",
+          "height",
+          "ocr_status",
+          "created_at"
+        ]
+      },
+      "SlideList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Slide"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SlideUploadResponse": {
+        "type": "object",
+        "properties": {
+          "slide": {
+            "$ref": "#/components/schemas/Slide"
+          },
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          }
+        },
+        "required": [
+          "slide",
+          "job"
+        ]
+      },
+      "JobStep": {
+        "type": "object",
+        "properties": {
+          "step_id": {
+            "type": "string",
+            "description": "步骤 ID，前缀 step_"
+          },
+          "index": {
+            "type": "integer",
+            "description": "步骤序号（从 0 开始）"
+          },
+          "tool": {
+            "$ref": "#/components/schemas/ToolName"
+          },
+          "title": {
+            "type": "string",
+            "description": "人类可读步骤名，例如“语音转文字”"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStepStatus"
+          },
+          "input_summary": {
+            "type": "string",
+            "description": "输入摘要（不包含敏感内容）"
+          },
+          "output_summary": {
+            "type": "string",
+            "description": "输出摘要"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "description": "耗时（毫秒）"
+          },
+          "source_spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSpan"
+            }
+          },
+          "error_message": {
+            "type": "string",
+            "nullable": true,
+            "description": "失败原因"
+          }
+        },
+        "required": [
+          "step_id",
+          "index",
+          "tool",
+          "title",
+          "status",
+          "input_summary",
+          "output_summary",
+          "duration_ms",
+          "source_spans"
+        ]
+      },
+      "JobResult": {
+        "type": "object",
+        "properties": {
+          "recording_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "note_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "slide_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "quiz_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "marker_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "description": "任务成功后指向的产物 ID；失败或未完成时为 null。"
+      },
+      "Job": {
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "description": "任务 ID，前缀 job_"
+          },
+          "type": {
+            "$ref": "#/components/schemas/JobType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "progress": {
+            "type": "integer",
+            "description": "进度 0-100",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "stage": {
+            "type": "string",
+            "nullable": true,
+            "description": "当前阶段描述"
+          },
+          "error_code": {
+            "type": "string",
+            "nullable": true,
+            "description": "失败时的稳定错误码"
+          },
+          "error_message": {
+            "type": "string",
+            "nullable": true,
+            "description": "失败原因"
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "是否可以调用 /jobs/{job_id}/retry 重试"
+          },
+          "result": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/JobResult"
+              }
+            ],
+            "nullable": true
+          },
+          "agent_run_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "对应的 Agent 执行记录 ID，前缀 run_"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobStep"
+            },
+            "description": "Agent 执行步骤（工具调用、来源、状态）；与 GET /agent/runs/{agent_run_id} 的 steps 一致"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "started_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "开始处理时间",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "结束时间",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "job_id",
+          "type",
+          "status",
+          "progress",
+          "retryable",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "JobList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AgentRun": {
+        "type": "object",
+        "properties": {
+          "agent_run_id": {
+            "type": "string",
+            "description": "Agent 执行记录 ID，前缀 run_"
+          },
+          "job_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "关联的 job_id"
+          },
+          "intent": {
+            "$ref": "#/components/schemas/AgentIntent"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobStep"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "agent_run_id",
+          "intent",
+          "status",
+          "steps",
+          "created_at"
+        ]
+      },
+      "NoteSection": {
+        "type": "object",
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "description": "段落 ID，前缀 sec_"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NoteSectionKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "description": "正文（纯文本或轻量 Markdown）"
+          },
+          "confidence": {
+            "type": "number",
+            "description": "AI 置信度 0-1",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "low_confidence": {
+            "type": "boolean",
+            "description": "低置信度，需用户核对"
+          },
+          "is_ai_generated": {
+            "type": "boolean",
+            "description": "是否由 AI 生成"
+          },
+          "is_ai_inferred": {
+            "type": "boolean",
+            "description": "无可用来源时为 true（客户端显示“AI 推断”）"
+          },
+          "user_confirmed": {
+            "type": "boolean",
+            "description": "用户是否已确认低置信度内容"
+          },
+          "user_edited": {
+            "type": "boolean",
+            "description": "用户是否编辑过"
+          },
+          "source_spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSpan"
+            },
+            "description": "为空且 is_ai_inferred=true 表示 AI 推断"
+          }
+        },
+        "required": [
+          "section_id",
+          "kind",
+          "title",
+          "content",
+          "confidence",
+          "low_confidence",
+          "is_ai_generated",
+          "is_ai_inferred",
+          "user_confirmed",
+          "user_edited",
+          "source_spans"
+        ]
+      },
+      "Note": {
+        "type": "object",
+        "properties": {
+          "note_id": {
+            "type": "string",
+            "description": "笔记 ID，前缀 note_"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "recording_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "description": "整体置信度 0-1",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "low_confidence": {
+            "type": "boolean"
+          },
+          "is_ai_generated": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "integer",
+            "description": "版本号，每次 PATCH 递增；用于客户端并发控制",
+            "minimum": 1
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteSection"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "note_id",
+          "course_id",
+          "recording_id",
+          "title",
+          "confidence",
+          "low_confidence",
+          "is_ai_generated",
+          "version",
+          "sections",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "NoteList": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            }
+          }
+        },
+        "required": [
+          "course_id",
+          "items"
+        ]
+      },
+      "NoteSectionInput": {
+        "type": "object",
+        "properties": {
+          "section_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "已有段落传原 ID；新增段落不传"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NoteSectionKind"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSpan"
+            }
+          },
+          "low_confidence": {
+            "type": "boolean",
+            "description": "用户可显式将低置信度置为 false"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "content"
+        ]
+      },
+      "NoteUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteSectionInput"
+            },
+            "description": "整体替换 sections；不传则不修改"
+          },
+          "base_version": {
+            "type": "integer",
+            "description": "客户端持有的 version；不一致时返回 409 VERSION_CONFLICT"
+          }
+        }
+      },
+      "QuestionOption": {
+        "type": "object",
+        "properties": {
+          "option_id": {
+            "type": "string",
+            "description": "选项 ID，例如 A"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "option_id",
+          "text"
+        ]
+      },
+      "AnswerKey": {
+        "type": "object",
+        "properties": {
+          "correct_option_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "single_choice 必填"
+          },
+          "reference_answer": {
+            "type": "string",
+            "nullable": true,
+            "description": "short_answer / flashcard 的参考答案"
+          },
+          "key_points": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "简答题评分要点"
+            }
+          },
+          "explanation": {
+            "type": "string",
+            "nullable": true,
+            "description": "解析"
+          }
+        }
+      },
+      "Question": {
+        "type": "object",
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "description": "题目 ID，前缀 q_"
+          },
+          "quiz_id": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "knowledge_point_id": {
+            "type": "string",
+            "description": "知识点 ID，前缀 kp_"
+          },
+          "knowledge_point_name": {
+            "type": "string",
+            "description": "知识点名称（展示用）"
+          },
+          "type": {
+            "$ref": "#/components/schemas/QuestionType"
+          },
+          "stem": {
+            "type": "string",
+            "description": "题干"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionOption"
+            },
+            "description": "single_choice 至少 2 项；其他类型为空数组"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/AnswerKey"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "source_spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSpan"
+            }
+          },
+          "is_ai_generated": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "question_id",
+          "quiz_id",
+          "course_id",
+          "knowledge_point_id",
+          "knowledge_point_name",
+          "type",
+          "stem",
+          "options",
+          "answer",
+          "difficulty",
+          "source_spans",
+          "is_ai_generated",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "QuestionUpdate": {
+        "type": "object",
+        "properties": {
+          "stem": {
+            "type": "string",
+            "minLength": 1
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionOption"
+            }
+          },
+          "answer": {
+            "$ref": "#/components/schemas/AnswerKey"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          }
+        }
+      },
+      "QuizCreateRequest": {
+        "type": "object",
+        "properties": {
+          "recording_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "限定来源录音；不传则覆盖整门课程"
+          },
+          "note_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "限定来源笔记"
+          },
+          "count": {
+            "type": "integer",
+            "description": "题目数量 1-20",
+            "minimum": 1,
+            "maximum": 20,
+            "default": 5
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionType"
+            }
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          }
+        }
+      },
+      "Quiz": {
+        "type": "object",
+        "properties": {
+          "quiz_id": {
+            "type": "string",
+            "description": "题组 ID，前缀 quiz_"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/QuizStatus"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionType"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            }
+          },
+          "agent_run_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "quiz_id",
+          "course_id",
+          "title",
+          "status",
+          "difficulty",
+          "types",
+          "questions",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "QuizList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Quiz"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "QuizAccepted": {
+        "type": "object",
+        "properties": {
+          "quiz_id": {
+            "type": "string"
+          },
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          }
+        },
+        "required": [
+          "quiz_id",
+          "job"
+        ]
+      },
+      "EvidenceQuote": {
+        "type": "object",
+        "properties": {
+          "quote": {
+            "type": "string",
+            "description": "引文；from=user_answer 时必须能在用户作答原文中找到"
+          },
+          "from": {
+            "type": "string",
+            "enum": [
+              "user_answer",
+              "reference_answer",
+              "source_span"
+            ]
+          },
+          "source_span": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SourceSpan"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "quote",
+          "from"
+        ]
+      },
+      "AttemptFeedback": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "总体评价"
+          },
+          "hit_points": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "答对/覆盖的要点"
+            }
+          },
+          "missing_points": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "遗漏要点"
+            }
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "提示，不直接泄露答案"
+            }
+          },
+          "evidence_quotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EvidenceQuote"
+            },
+            "description": "评分依据；无有效依据时为空并需要用户确认"
+          },
+          "confidence": {
+            "type": "number",
+            "description": "评分置信度 0-1",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "needs_user_confirmation": {
+            "type": "boolean",
+            "description": "AI 无法给出有效依据时为 true"
+          }
+        },
+        "required": [
+          "summary",
+          "hit_points",
+          "missing_points",
+          "hints",
+          "evidence_quotes",
+          "confidence",
+          "needs_user_confirmation"
+        ]
+      },
+      "MasteryState": {
+        "type": "object",
+        "properties": {
+          "knowledge_point_id": {
+            "type": "string"
+          },
+          "knowledge_point_name": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MasteryStatus"
+          },
+          "score": {
+            "type": "number",
+            "description": "掌握度分数 0-100",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "evidence_count": {
+            "type": "integer",
+            "description": "依据数量"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "knowledge_point_id",
+          "knowledge_point_name",
+          "course_id",
+          "status",
+          "score",
+          "evidence_count",
+          "updated_at"
+        ]
+      },
+      "AttemptCreate": {
+        "type": "object",
+        "properties": {
+          "answer_text": {
+            "type": "string",
+            "description": "用户文字作答",
+            "minLength": 1
+          },
+          "is_retry": {
+            "type": "boolean",
+            "description": "是否为重答；重答不计入掌握度",
+            "default": false
+          },
+          "client_attempt_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "客户端幂等键，重复提交返回同一 attempt"
+          }
+        },
+        "required": [
+          "answer_text"
+        ]
+      },
+      "Attempt": {
+        "type": "object",
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "description": "作答 ID，前缀 att_"
+          },
+          "question_id": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "attempt_number": {
+            "type": "integer",
+            "description": "该题第几次作答（从 1 开始）",
+            "minimum": 1
+          },
+          "is_retry": {
+            "type": "boolean"
+          },
+          "answer_text": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "description": "得分 0-100",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "feedback": {
+            "$ref": "#/components/schemas/AttemptFeedback"
+          },
+          "counts_toward_mastery": {
+            "type": "boolean",
+            "description": "是否计入掌握度；仅首次作答为 true"
+          },
+          "mastery_after": {
+            "$ref": "#/components/schemas/MasteryState"
+          },
+          "is_ai_generated": {
+            "type": "boolean",
+            "description": "评分是否由 AI 生成"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "question_id",
+          "course_id",
+          "attempt_number",
+          "is_retry",
+          "answer_text",
+          "score",
+          "verdict",
+          "feedback",
+          "counts_toward_mastery",
+          "mastery_after",
+          "is_ai_generated",
+          "created_at"
+        ]
+      },
+      "AttemptList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "FollowUpRequest": {
+        "type": "object",
+        "properties": {
+          "user_message": {
+            "type": "string",
+            "description": "用户“讲一遍”的内容或对追问的回答",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "user_message"
+        ]
+      },
+      "FollowUpEvaluation": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "简短评价"
+          },
+          "covered_points": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "讲清楚的要点"
+            }
+          },
+          "gaps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "仍遗漏/误解的点"
+            }
+          }
+        },
+        "required": [
+          "summary",
+          "covered_points",
+          "gaps"
+        ]
+      },
+      "FollowUpTurn": {
+        "type": "object",
+        "properties": {
+          "follow_up_id": {
+            "type": "string",
+            "description": "追问轮次 ID，前缀 fu_"
+          },
+          "attempt_id": {
+            "type": "string"
+          },
+          "turn_index": {
+            "type": "integer",
+            "description": "轮次（从 1 开始，最多 3 轮）",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "user_message": {
+            "type": "string"
+          },
+          "agent_message": {
+            "type": "string",
+            "description": "Agent 的追问或最终反馈"
+          },
+          "is_final": {
+            "type": "boolean",
+            "description": "是否已结束"
+          },
+          "evaluation": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FollowUpEvaluation"
+              }
+            ],
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "follow_up_id",
+          "attempt_id",
+          "turn_index",
+          "user_message",
+          "agent_message",
+          "is_final",
+          "created_at"
+        ]
+      },
+      "FollowUpList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowUpTurn"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MasteryEvidence": {
+        "type": "object",
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "description": "依据 ID，前缀 mev_"
+          },
+          "knowledge_point_id": {
+            "type": "string"
+          },
+          "source_type": {
+            "type": "string",
+            "enum": [
+              "attempt",
+              "retry",
+              "user_confirm"
+            ],
+            "description": "attempt=首次作答；retry=重答（不改变分数）；user_confirm=用户确认"
+          },
+          "ref_id": {
+            "type": "string",
+            "description": "关联的 attempt_id 或确认记录 ID"
+          },
+          "score_after": {
+            "type": "number",
+            "nullable": true,
+            "description": "该依据生效后的掌握度分数"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "说明文字"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "knowledge_point_id",
+          "source_type",
+          "ref_id",
+          "created_at"
+        ]
+      },
+      "MasteryEvidenceList": {
+        "type": "object",
+        "properties": {
+          "knowledge_point_id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MasteryEvidence"
+            }
+          }
+        },
+        "required": [
+          "knowledge_point_id",
+          "items"
+        ]
+      },
+      "MasteryConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "description": "用户自评：low/medium/high"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "可选备注"
+          }
+        },
+        "required": [
+          "level"
+        ]
+      },
+      "ReviewItem": {
+        "type": "object",
+        "properties": {
+          "knowledge_point_id": {
+            "type": "string"
+          },
+          "knowledge_point_name": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReviewReason"
+          },
+          "priority": {
+            "type": "integer",
+            "description": "优先级 0-5，越大越优先",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "due_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "建议复习时间",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "knowledge_point_id",
+          "knowledge_point_name",
+          "course_id",
+          "reason",
+          "priority"
+        ]
+      },
+      "MasteryReport": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "knowledge_points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MasteryState"
+            }
+          },
+          "due_review": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "course_id",
+          "knowledge_points",
+          "due_review",
+          "updated_at"
+        ]
+      },
+      "ReviewQueue": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            }
+          },
+          "generated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "course_id",
+          "items",
+          "generated_at"
+        ]
+      },
+      "MasterySummary": {
+        "type": "object",
+        "properties": {
+          "not_started": {
+            "type": "integer"
+          },
+          "learning": {
+            "type": "integer"
+          },
+          "mastered": {
+            "type": "integer"
+          },
+          "needs_review": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "not_started",
+          "learning",
+          "mastered",
+          "needs_review"
+        ]
+      },
+      "StudySessionCreate": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/StudySessionKind"
+          },
+          "started_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "description": "会话时长（毫秒），= ended_at - started_at",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "kind",
+          "started_at",
+          "ended_at",
+          "duration_ms"
+        ]
+      },
+      "StudySession": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "学习会话 ID，前缀 ss_"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StudySessionKind"
+          },
+          "started_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "session_id",
+          "course_id",
+          "kind",
+          "started_at",
+          "ended_at",
+          "duration_ms",
+          "created_at"
+        ]
+      },
+      "StudyReport": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string"
+          },
+          "generated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "study_duration_ms": {
+            "type": "integer",
+            "description": "学习时长（毫秒）= 录音总时长 + 学习会话时长（/study-sessions 上报），来自真实记录"
+          },
+          "recording_count": {
+            "type": "integer"
+          },
+          "recording_duration_ms": {
+            "type": "integer"
+          },
+          "note_count": {
+            "type": "integer"
+          },
+          "question_count": {
+            "type": "integer"
+          },
+          "attempt_count": {
+            "type": "integer",
+            "description": "作答次数（含重答）"
+          },
+          "correct_rate": {
+            "type": "number",
+            "nullable": true,
+            "description": "正确率 0-1；无作答时为 null"
+          },
+          "mastery_summary": {
+            "$ref": "#/components/schemas/MasterySummary"
+          },
+          "due_review_points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            }
+          }
+        },
+        "required": [
+          "course_id",
+          "generated_at",
+          "study_duration_ms",
+          "recording_count",
+          "recording_duration_ms",
+          "note_count",
+          "question_count",
+          "attempt_count",
+          "correct_rate",
+          "mastery_summary",
+          "due_review_points"
+        ]
+      },
+      "MarkerCreate": {
+        "type": "object",
+        "properties": {
+          "position_ms": {
+            "type": "integer",
+            "description": "标记的录音时间点（毫秒）",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "用户补的一句话"
+          },
+          "slide_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "关联的课件照片"
+          }
+        },
+        "required": [
+          "position_ms"
+        ]
+      },
+      "MakeupCard": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string",
+            "description": "这段时间发生了什么"
+          },
+          "key_concepts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "关键概念"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "例子"
+            }
+          },
+          "check_questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            },
+            "description": "2 道检查题"
+          },
+          "source_spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSpan"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "summary",
+          "key_concepts",
+          "examples",
+          "check_questions",
+          "source_spans"
+        ]
+      },
+      "Marker": {
+        "type": "object",
+        "properties": {
+          "marker_id": {
+            "type": "string",
+            "description": "标记 ID，前缀 marker_"
+          },
+          "recording_id": {
+            "type": "string"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "position_ms": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "slide_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/MarkerStatus"
+          },
+          "makeup_card": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MakeupCard"
+              }
+            ],
+            "nullable": true
+          },
+          "source_spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSpan"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "marker_id",
+          "recording_id",
+          "course_id",
+          "position_ms",
+          "status",
+          "source_spans",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "MarkerList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Marker"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "MarkerAccepted": {
+        "type": "object",
+        "properties": {
+          "marker": {
+            "$ref": "#/components/schemas/Marker"
+          },
+          "job": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Job"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "marker",
+          "job"
+        ]
+      },
+      "QaAskRequest": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "自然语言问题（客户端语音输入先转成文本）",
+            "minLength": 1
+          },
+          "course_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "限定课程；不传且 scope=all 时跨课程"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "course"
+            ],
+            "description": "缺省 all"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "QaAnswer": {
+        "type": "object",
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "回答；找不到时明确说明找不到"
+          },
+          "found": {
+            "type": "boolean",
+            "description": "是否找到可靠依据"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSpan"
+            }
+          },
+          "referenced_note_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "referenced_question_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "description": "置信度 0-1",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "agent_run_id": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "answer",
+          "found",
+          "citations",
+          "referenced_note_ids",
+          "referenced_question_ids",
+          "confidence"
+        ]
+      },
+      "ContinueState": {
+        "type": "object",
+        "properties": {
+          "last_course_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_recording_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "last_position_ms": {
+            "type": "integer",
+            "nullable": true,
+            "description": "上次听到的位置（毫秒）"
+          },
+          "last_note_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "unfinished_question_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "wrong_question_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "due_review_points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "unfinished_question_ids",
+          "wrong_question_ids",
+          "due_review_points"
+        ]
+      },
+      "SearchResultItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/SearchResultType"
+          },
+          "ref_id": {
+            "type": "string",
+            "description": "命中的对象 ID"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string",
+            "description": "摘要片段"
+          },
+          "source_spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceSpan"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "ref_id",
+          "course_id",
+          "title",
+          "snippet",
+          "source_spans"
+        ]
+      },
+      "SearchResponse": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResultItem"
+            }
+          }
+        },
+        "required": [
+          "query",
+          "items"
+        ]
+      },
+      "ExportRequest": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
+          },
+          "include_sources": {
+            "type": "boolean",
+            "description": "是否保留来源（默认 true）",
+            "default": true
+          }
+        },
+        "required": [
+          "format"
+        ]
+      },
+      "ExportResult": {
+        "type": "object",
+        "properties": {
+          "export_id": {
+            "type": "string",
+            "description": "导出 ID，前缀 exp_"
+          },
+          "course_id": {
+            "type": "string"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
+          },
+          "filename": {
+            "type": "string",
+            "description": "建议文件名"
+          },
+          "content_type": {
+            "type": "string",
+            "description": "MIME 类型"
+          },
+          "download_url": {
+            "type": "string",
+            "description": "下载地址（服务端相对路径）"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "ISO 8601 UTC",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "export_id",
+          "course_id",
+          "format",
+          "filename",
+          "content_type",
+          "download_url",
+          "created_at"
+        ]
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "未登录或 token 无效/过期",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "无权限，或隐私授权已撤回（CONSENT_REQUIRED）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "资源不存在（不泄露他人资源是否存在）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "状态冲突（例如任务不可重试、转写未就绪、版本冲突、重复邮箱）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "PayloadTooLarge": {
+        "description": "上传文件过大",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "不支持的文件类型",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "请求参数校验失败（code=VALIDATION_ERROR，details 包含字段错误）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
