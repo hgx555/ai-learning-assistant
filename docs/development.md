@@ -134,9 +134,10 @@ ai-learning-assistant/
 │  ├─ data/                                   # SQLite（不提交）
 │  └─ uploads/                                # 录音/图片（不提交）
 ├─ docs/
-│  ├─ api/contract-options.md                 # 3 套 API 草案（待选型）
-│  ├─ api/openapi.json                        # 选型后冻结
-│  ├─ contracts/samples/                      # 选型后生成
+│  ├─ api/contract-options.md                 # 3 套 API 草案与选型记录
+│  ├─ api/README.md                           # 契约说明、校验规则与决策
+│  ├─ api/openapi.json                        # 已冻结的 API 契约
+│  ├─ contracts/samples/                      # 样例 JSON
 │  ├─ team.md
 │  ├─ development.md
 │  └─ features.md
@@ -152,7 +153,7 @@ ai-learning-assistant/
 - Android 先做单 `:app` 模块，功能用 package 分开；
 - 包名统一为 `com.hgx555.xunyuan`，确定后不再修改；根 Gradle 项目名为 `Xunyuan`；
 - 源码路径和文件名使用英文/拼音，不使用中文文件名；
-- API 选型完成后，`docs/api/openapi.json` 和 `docs/contracts/samples/` 是接口拼接的唯一依据。
+- `docs/api/openapi.json` 和 `docs/contracts/samples/` 是接口拼接的唯一依据（2026-12-31 已冻结，方案 A）。
 
 ## 4. GitHub 协作流程
 
@@ -226,7 +227,7 @@ GitHub Actions 工作流位于 `.github/workflows/ci.yml`，在 PR 和 push `mai
 
 ## 5. 接口契约
 
-所有接口使用 `/api/v1` 前缀。当前契约尚未冻结，候选方案见 `docs/api/contract-options.md`；选型后客户端和后端都只认 `docs/api/openapi.json` 与 `docs/contracts/samples/` 里的字段。
+所有接口使用 `/api/v1` 前缀。API 契约已于 2026-12-31 冻结（方案 A：资源型 REST + 异步 Job + 轻量 Agent 可观测性，选型记录见 `docs/api/contract-options.md`，说明见 `docs/api/README.md`）；客户端和后端都只认 `docs/api/openapi.json` 与 `docs/contracts/samples/` 里的字段。
 
 | 对象 | 关键字段 | 用途 |
 |---|---|---|

@@ -1,0 +1,35 @@
+{
+  "course_id": "course_01J9Z3K8T5",
+  "generated_at": "2026-12-31T08:10:00Z",
+  "study_duration_ms": 1800000,
+  "recording_count": 1,
+  "recording_duration_ms": 300000,
+  "note_count": 1,
+  "question_count": 3,
+  "attempt_count": 2,
+  "correct_rate": 0.5,
+  "mastery_summary": {
+    "not_started": 0,
+    "learning": 1,
+    "mastered": 1,
+    "needs_review": 1
+  },
+  "due_review_points": [
+    {
+      "knowledge_point_id": "kp_limit_existence",
+      "knowledge_point_name": "极限存在的前提",
+      "course_id": "course_01J9Z3K8T5",
+      "reason": "wrong_attempt",
+      "priority": 4,
+      "due_at": "2027-01-01T08:00:00Z"
+    },
+    {
+      "knowledge_point_id": "kp_derivative_def",
+      "knowledge_point_name": "导数的定义",
+      "course_id": "course_01J9Z3K8T5",
+      "reason": "low_mastery",
+      "priority": 2,
+      "due_at": "2027-01-02T08:00:00Z"
+    }
+  ]
+}

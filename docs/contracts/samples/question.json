@@ -1,0 +1,49 @@
+{
+  "question_id": "q_01J9Z3K8T5",
+  "quiz_id": "quiz_01J9Z3K8T5",
+  "course_id": "course_01J9Z3K8T5",
+  "knowledge_point_id": "kp_derivative_def",
+  "knowledge_point_name": "导数的定义",
+  "type": "single_choice",
+  "stem": "下列关于导数定义的说法，哪一项是正确的？",
+  "options": [
+    {
+      "option_id": "A",
+      "text": "导数是函数在区间上的平均变化率"
+    },
+    {
+      "option_id": "B",
+      "text": "导数是平均变化率当自变量增量趋近于 0 时的极限"
+    },
+    {
+      "option_id": "C",
+      "text": "只要函数连续就一定可导"
+    },
+    {
+      "option_id": "D",
+      "text": "导数就是函数值的增量"
+    }
+  ],
+  "answer": {
+    "correct_option_id": "B",
+    "reference_answer": null,
+    "key_points": [],
+    "explanation": "导数是平均变化率在 Δx→0 时的极限；连续不一定可导。"
+  },
+  "difficulty": "medium",
+  "source_spans": [
+    {
+      "source_type": "audio",
+      "recording_id": "rec_01J9Z3K8T5",
+      "start_ms": 4200,
+      "end_ms": 9800,
+      "segment_ids": [
+        "seg_0002"
+      ],
+      "quote": "平均变化率当 Δx 趋近于 0 时的极限"
+    }
+  ],
+  "is_ai_generated": true,
+  "created_at": "2026-12-31T08:05:00Z",
+  "updated_at": "2026-12-31T08:05:00Z"
+}

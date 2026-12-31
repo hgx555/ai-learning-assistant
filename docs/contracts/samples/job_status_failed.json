@@ -1,0 +1,42 @@
+{
+  "job_id": "job_01J9Z3K8T6",
+  "type": "generate_quiz",
+  "status": "failed",
+  "progress": 40,
+  "stage": "llm_generate",
+  "error_code": "AI_PROVIDER_TIMEOUT",
+  "error_message": "模型服务超时，请稍后重试",
+  "retryable": true,
+  "result": null,
+  "agent_run_id": "run_01J9Z3K8T6",
+  "steps": [
+    {
+      "step_id": "step_0011",
+      "index": 0,
+      "tool": "retrieval",
+      "title": "检索笔记与知识点",
+      "status": "succeeded",
+      "input_summary": "course_01J9Z3K8T5 的笔记",
+      "output_summary": "命中 3 个知识点、7 个段落",
+      "duration_ms": 150,
+      "source_spans": [],
+      "error_message": null
+    },
+    {
+      "step_id": "step_0012",
+      "index": 1,
+      "tool": "llm",
+      "title": "生成题目",
+      "status": "failed",
+      "input_summary": "3 个知识点，要求 3 道题",
+      "output_summary": "",
+      "duration_ms": 30000,
+      "source_spans": [],
+      "error_message": "AI_PROVIDER_TIMEOUT: 超过 30 秒未返回"
+    }
+  ],
+  "created_at": "2026-12-31T08:20:00Z",
+  "updated_at": "2026-12-31T08:20:30Z",
+  "started_at": "2026-12-31T08:20:00Z",
+  "finished_at": "2026-12-31T08:20:30Z"
+}

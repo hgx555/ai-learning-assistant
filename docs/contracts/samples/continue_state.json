@@ -1,0 +1,23 @@
+{
+  "last_course_id": "course_01J9Z3K8T5",
+  "last_recording_id": "rec_01J9Z3K8T5",
+  "last_position_ms": 12000,
+  "last_note_id": "note_01J9Z3K8T5",
+  "unfinished_question_ids": [
+    "q_01J9Z3K8T5"
+  ],
+  "wrong_question_ids": [
+    "q_01J9Z3K8T8"
+  ],
+  "due_review_points": [
+    {
+      "knowledge_point_id": "kp_limit_existence",
+      "knowledge_point_name": "极限存在的前提",
+      "course_id": "course_01J9Z3K8T5",
+      "reason": "wrong_attempt",
+      "priority": 4,
+      "due_at": "2027-01-01T08:00:00Z"
+    }
+  ],
+  "updated_at": "2026-12-31T08:15:00Z"
+}

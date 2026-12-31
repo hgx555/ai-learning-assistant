@@ -1,7 +1,7 @@
 # API 契约候选方案
 
 > 项目：寻源：AI智能学习助手  
-> 状态：待选型，尚未冻结 `openapi.json`  
+> 状态：**已选型并冻结（2026-12-31）**：方案 A（资源型 REST + 异步 Job）+ 轻量 Agent 可观测性；契约见 [`openapi.json`](openapi.json)，说明见 [`README.md`](README.md)，决策记录见文末第 7 节  
 > 目标：在 2–3 周内支撑“登录 → 课程/讲座 → 录音/拍照 → 可追溯笔记 → 主动回忆 → 掌握度报告”的闭环
 
 ## 0. 一眼对比
@@ -217,3 +217,25 @@ MVP 推荐：**邮箱 + 密码 + JWT**，不做邮箱验证、第三方登录和
 6. **出题是否异步**：推荐异步返回 `job_id`，否则接口容易超时。
 
 如果你确认“方案 A + 邮箱登录 + 自动登录 + 7 天 token + 一门课多段录音 + 课件单独上传 + 出题异步”，就直接按这组选择生成 `docs/api/openapi.json` 和 4 份样例 JSON。
+
+---
+
+## 7. 已确认决策（2026-12-31）
+
+| 问题 | 决策 |
+|---|---|
+| 登录标识 | 邮箱 + 密码 |
+| 注册后自动登录 | 是（`201` 返回 token） |
+| token 生命周期 | 7 天 access token（`expires_in = 604800`），v1 不做 refresh token |
+| 课程与录音关系 | 一门课多段录音 + 多张课件（1:N） |
+| Photo 处理方式 | 课件单独上传、单独 OCR 任务 |
+| 出题是否异步 | 是（`202` + `quiz_id` + `job_id`） |
+
+补充约定：
+
+- 采用方案 A + 轻量 Agent 可观测性：`Job` 带 `agent_run_id` 与 `steps`，另有 `GET /agent/runs/{agent_run_id}`；
+- 每条录音生成 1 条 `Note`（含多个 section）；`PATCH /notes/{note_id}` 整体替换 sections 并支持 `base_version` 乐观锁；
+- 掌握度只由首次作答（`is_retry=false`）与用户确认驱动，重答/追问不改分；
+- 学习时长 = 录音总时长 + 学习会话上报时长（`POST /courses/{course_id}/study-sessions`）；
+- P1 检索 `GET /search`、导出 `POST /courses/{course_id}/exports` 已一并写入契约并标注 `x-priority: P1`；
+- 字段级说明、校验规则与样例索引见 [README.md](README.md)。

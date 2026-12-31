@@ -1,0 +1,133 @@
+{
+  "marker_id": "marker_01J9Z3K8T5",
+  "recording_id": "rec_01J9Z3K8T5",
+  "course_id": "course_01J9Z3K8T5",
+  "position_ms": 12000,
+  "note": "这里没听懂：为什么极限不存在就没有导数？",
+  "slide_id": "slide_01J9Z3K8T5",
+  "status": "ready",
+  "makeup_card": {
+    "title": "补课卡：导数存在的前提",
+    "summary": "老师在 00:10–00:15 强调：导数定义中的极限必须存在；左右极限不相等时导数不存在。",
+    "key_concepts": [
+      "左右极限相等",
+      "可导",
+      "不可导（尖点/分段点）"
+    ],
+    "examples": [
+      "f(x)=|x| 在 x=0 处左右极限不相等，因此不可导"
+    ],
+    "check_questions": [
+      {
+        "question_id": "q_mk_0001",
+        "quiz_id": "quiz_mk_01J9Z3K8T5",
+        "course_id": "course_01J9Z3K8T5",
+        "knowledge_point_id": "kp_limit_existence",
+        "knowledge_point_name": "极限存在的前提",
+        "type": "single_choice",
+        "stem": "函数 f(x)=|x| 在 x=0 处不可导，主要原因是？",
+        "options": [
+          {
+            "option_id": "A",
+            "text": "函数在 x=0 处不连续"
+          },
+          {
+            "option_id": "B",
+            "text": "x=0 处的左右极限不相等"
+          },
+          {
+            "option_id": "C",
+            "text": "函数值太小"
+          }
+        ],
+        "answer": {
+          "correct_option_id": "B",
+          "reference_answer": null,
+          "key_points": [],
+          "explanation": "|x| 在 0 处连续，但左右导数不相等（左右极限不相等），所以不可导。"
+        },
+        "difficulty": "easy",
+        "source_spans": [
+          {
+            "source_type": "audio",
+            "recording_id": "rec_01J9Z3K8T5",
+            "start_ms": 9800,
+            "end_ms": 15400,
+            "segment_ids": [
+              "seg_0003"
+            ],
+            "quote": "如果左右极限不相等，导数就不存在"
+          }
+        ],
+        "is_ai_generated": true,
+        "created_at": "2026-12-31T08:12:00Z",
+        "updated_at": "2026-12-31T08:12:00Z"
+      },
+      {
+        "question_id": "q_mk_0002",
+        "quiz_id": "quiz_mk_01J9Z3K8T5",
+        "course_id": "course_01J9Z3K8T5",
+        "knowledge_point_id": "kp_limit_existence",
+        "knowledge_point_name": "极限存在的前提",
+        "type": "short_answer",
+        "stem": "用自己的话说说：为什么导数定义里要求极限存在？",
+        "options": [],
+        "answer": {
+          "correct_option_id": null,
+          "reference_answer": "导数定义为平均变化率的极限；只有左右极限存在且相等时，极限才存在，导数才有唯一的值。",
+          "key_points": [
+            "极限必须存在",
+            "左右极限相等"
+          ],
+          "explanation": null
+        },
+        "difficulty": "medium",
+        "source_spans": [
+          {
+            "source_type": "audio",
+            "recording_id": "rec_01J9Z3K8T5",
+            "start_ms": 9800,
+            "end_ms": 15400,
+            "segment_ids": [
+              "seg_0003"
+            ],
+            "quote": "这个极限必须存在；如果左右极限不相等，导数就不存在"
+          }
+        ],
+        "is_ai_generated": true,
+        "created_at": "2026-12-31T08:12:00Z",
+        "updated_at": "2026-12-31T08:12:00Z"
+      }
+    ],
+    "source_spans": [
+      {
+        "source_type": "audio",
+        "recording_id": "rec_01J9Z3K8T5",
+        "start_ms": 9800,
+        "end_ms": 15400,
+        "segment_ids": [
+          "seg_0003"
+        ],
+        "quote": "这个极限必须存在；如果左右极限不相等，导数就不存在"
+      },
+      {
+        "source_type": "slide",
+        "slide_id": "slide_01J9Z3K8T5",
+        "quote": "课件第 3 页：可导与连续示意图"
+      }
+    ]
+  },
+  "source_spans": [
+    {
+      "source_type": "audio",
+      "recording_id": "rec_01J9Z3K8T5",
+      "start_ms": 9800,
+      "end_ms": 15400,
+      "segment_ids": [
+        "seg_0003"
+      ]
+    }
+  ],
+  "created_at": "2026-12-31T08:11:00Z",
+  "updated_at": "2026-12-31T08:12:00Z"
+}
